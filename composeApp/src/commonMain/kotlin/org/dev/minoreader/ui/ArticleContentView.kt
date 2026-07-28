@@ -11,15 +11,24 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -32,6 +41,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import org.dev.minoreader.reader.ContentBlock
 import org.dev.minoreader.reader.TextSpan
 
@@ -97,20 +108,66 @@ private fun BlockView(block: ContentBlock) {
             )
         }
 
-        is ContentBlock.Image -> {
-            val label = block.alt?.let { "🖼  $it" } ?: "🖼  [image]"
-            Text(
-                text = buildAnnotatedString {
-                    withLink(LinkAnnotation.Url(block.url)) { append(label) }
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(vertical = 6.dp),
-            )
-        }
+        is ContentBlock.Image -> ArticleImage(block)
 
         ContentBlock.Divider -> HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
     }
+}
+
+/**
+ * Renders an inline article image full-width (aspect-correct) via Coil. Shows a spinner while
+ * loading, the alt text as a caption, and falls back to a tappable link if the image fails.
+ */
+@Composable
+private fun ArticleImage(block: ContentBlock.Image) {
+    var state by remember(block.url) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    }
+
+    if (state is AsyncImagePainter.State.Error) {
+        ImageLinkFallback(block)
+        return
+    }
+
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = block.url,
+                contentDescription = block.alt,
+                contentScale = ContentScale.FillWidth,
+                onState = { state = it },
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)),
+            )
+            if (state is AsyncImagePainter.State.Loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.padding(24.dp).size(24.dp),
+                    strokeWidth = 2.dp,
+                )
+            }
+        }
+        block.alt?.takeIf { it.isNotBlank() }?.let { caption ->
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** Fallback for an image that couldn't be loaded: a tappable link to the original URL. */
+@Composable
+private fun ImageLinkFallback(block: ContentBlock.Image) {
+    val label = block.alt?.let { "🖼  $it" } ?: "🖼  [image]"
+    Text(
+        text = buildAnnotatedString {
+            withLink(LinkAnnotation.Url(block.url)) { append(label) }
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(vertical = 6.dp),
+    )
 }
 
 @Composable

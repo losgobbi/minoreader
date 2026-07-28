@@ -36,6 +36,8 @@ kotlin {
             dependsOn(commonMain.get())
             dependencies {
                 implementation(libs.jsoup)
+                // OkHttp network engine for Coil; auto-registered on both JVM targets.
+                implementation(libs.coil.network.okhttp)
             }
         }
         androidMain.get().dependsOn(jvmShared)
@@ -53,6 +55,7 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.rssparser)
+            implementation(libs.coil.compose)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
