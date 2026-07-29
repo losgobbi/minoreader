@@ -1,0 +1,4 @@
+-- v1 -> v2: add the muted-words (blacklist) table. Additive; existing data preserved.
+CREATE TABLE Blacklist (
+    term TEXT NOT NULL PRIMARY KEY COLLATE NOCASE
+);

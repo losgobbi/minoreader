@@ -1,6 +1,7 @@
 package org.dev.minoreader.di
 
 import org.dev.minoreader.data.ArticleRepository
+import org.dev.minoreader.data.BlacklistRepository
 import org.dev.minoreader.data.FeedRepository
 import org.dev.minoreader.data.SqlDriverFactory
 import org.dev.minoreader.db.MinoDb
@@ -17,9 +18,10 @@ val sharedModule = module {
     single { MinoDb(get<SqlDriverFactory>().create()) }
     single { FeedRepository(get()) }
     single { ArticleRepository(get()) }
+    single { BlacklistRepository(get()) }
     single { FeedService(get(), get()) }
     single { ReaderService(get(), get()) }
-    single { MainViewModel(get(), get(), get(), get()) }
+    single { MainViewModel(get(), get(), get(), get(), get()) }
 }
 
 fun appModules(): List<Module> = listOf(platformModule(), sharedModule)

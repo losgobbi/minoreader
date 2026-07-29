@@ -3,6 +3,7 @@ package org.dev.minoreader.ui
 import org.dev.minoreader.data.ArticleDetail
 import org.dev.minoreader.data.ArticleListItem
 import org.dev.minoreader.data.ArticleRepository
+import org.dev.minoreader.data.BlacklistRepository
 import org.dev.minoreader.data.FeedRepository
 import org.dev.minoreader.db.Feed
 import org.dev.minoreader.reader.ContentBlock
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -30,6 +32,7 @@ class MainViewModel(
     private val articleRepo: ArticleRepository,
     private val feedService: FeedService,
     private val readerService: ReaderService,
+    private val blacklistRepo: BlacklistRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -53,9 +56,14 @@ class MainViewModel(
     val feeds: StateFlow<List<Feed>> =
         feedRepo.feeds().stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    val blacklist: StateFlow<List<String>> =
+        blacklistRepo.terms().stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     val feed: StateFlow<List<ArticleListItem>> =
-        _selectedCategory
-            .flatMapLatest { category -> articleRepo.unread(category) }
+        combine(
+            _selectedCategory.flatMapLatest { category -> articleRepo.unread(category) },
+            blacklistRepo.terms(),
+        ) { items, terms -> items.filterNot { it.title.isMuted(terms) } }
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     val favorites: StateFlow<List<ArticleListItem>> =
@@ -68,11 +76,14 @@ class MainViewModel(
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     val searchResults: StateFlow<List<ArticleListItem>> =
-        _searchQuery
-            .debounce(250)
-            .flatMapLatest { query ->
-                if (query.isBlank()) flowOf(emptyList()) else articleRepo.search(query.trim())
-            }
+        combine(
+            _searchQuery
+                .debounce(250)
+                .flatMapLatest { query ->
+                    if (query.isBlank()) flowOf(emptyList()) else articleRepo.search(query.trim())
+                },
+            blacklistRepo.terms(),
+        ) { items, terms -> items.filterNot { it.title.isMuted(terms) } }
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private val _status = MutableStateFlow<String?>(null)
@@ -137,6 +148,16 @@ class MainViewModel(
         scope.launch { feedRepo.deleteFeed(id) }
     }
 
+    fun addBlacklistTerm(term: String) {
+        val t = term.trim()
+        if (t.isBlank()) return
+        scope.launch { blacklistRepo.add(t) }
+    }
+
+    fun removeBlacklistTerm(term: String) {
+        scope.launch { blacklistRepo.remove(term) }
+    }
+
     fun refresh(announce: Boolean = true) {
         if (_refreshing.value) return
         scope.launch {
@@ -161,3 +182,7 @@ class MainViewModel(
         const val AUTO_REFRESH_STALE_MS = 15 * 60 * 1000L
     }
 }
+
+/** True if this title contains any muted term (case-insensitive substring). */
+private fun String.isMuted(terms: List<String>): Boolean =
+    terms.any { it.isNotBlank() && contains(it, ignoreCase = true) }

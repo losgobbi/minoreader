@@ -34,8 +34,10 @@ import org.dev.minoreader.db.Feed
 @Composable
 fun SettingsScreen(vm: MainViewModel) {
     val feeds by vm.feeds.collectAsState()
+    val blacklist by vm.blacklist.collectAsState()
     var url by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
+    var newTerm by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Feed?>(null) }
 
     Column(
@@ -116,6 +118,65 @@ fun SettingsScreen(vm: MainViewModel) {
                     editing = null
                 },
             )
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+
+        Text("Muted words (${blacklist.size})", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Hide unread and search items whose title contains any of these " +
+                "words or phrases (case-insensitive).",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = newTerm,
+                onValueChange = { newTerm = it },
+                label = { Text("Word or phrase") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = {
+                    vm.addBlacklistTerm(newTerm)
+                    newTerm = ""
+                },
+                enabled = newTerm.isNotBlank(),
+                modifier = Modifier.padding(start = 8.dp),
+            ) {
+                Text("Mute")
+            }
+        }
+        if (blacklist.isEmpty()) {
+            Text(
+                "No muted words yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        blacklist.forEach { term ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    term,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { vm.removeBlacklistTerm(term) }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Remove muted word")
+                }
+            }
+            HorizontalDivider()
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))

@@ -1,0 +1,13 @@
+-- Muted words/phrases: articles whose title contains any of these are hidden.
+CREATE TABLE Blacklist (
+    term TEXT NOT NULL PRIMARY KEY COLLATE NOCASE
+);
+
+selectBlacklist:
+SELECT term FROM Blacklist ORDER BY term COLLATE NOCASE ASC;
+
+insertBlacklistTerm:
+INSERT OR IGNORE INTO Blacklist(term) VALUES (?);
+
+deleteBlacklistTerm:
+DELETE FROM Blacklist WHERE term = ?;
