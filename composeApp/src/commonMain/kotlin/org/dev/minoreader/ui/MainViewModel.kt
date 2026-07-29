@@ -8,6 +8,7 @@ import org.dev.minoreader.db.Feed
 import org.dev.minoreader.reader.ContentBlock
 import org.dev.minoreader.reader.ReaderService
 import org.dev.minoreader.rss.FeedService
+import org.dev.minoreader.util.currentTimeMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +32,17 @@ class MainViewModel(
     private val readerService: ReaderService,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    init {
+        // Auto-refresh once on app start, but only if the freshest feed is stale, so simply
+        // reopening the app doesn't hammer every server. The manual Refresh button still works.
+        scope.launch {
+            val feeds = feedRepo.allFeeds()
+            if (feeds.isEmpty()) return@launch
+            val newest = feeds.maxOf { it.lastFetchedAt ?: 0L }
+            if (currentTimeMillis() - newest >= AUTO_REFRESH_STALE_MS) refresh(announce = false)
+        }
+    }
 
     private val _selectedCategory = MutableStateFlow<String?>(null)
     val selectedCategory: StateFlow<String?> = _selectedCategory.asStateFlow()
@@ -125,12 +137,13 @@ class MainViewModel(
         scope.launch { feedRepo.deleteFeed(id) }
     }
 
-    fun refresh() {
+    fun refresh(announce: Boolean = true) {
+        if (_refreshing.value) return
         scope.launch {
             _refreshing.value = true
             val n = runCatching { feedService.refreshAll() }.getOrElse { 0 }
             _refreshing.value = false
-            _status.value = "Refreshed $n feed(s)"
+            if (announce) _status.value = "Refreshed $n feed(s)"
         }
     }
 
@@ -142,4 +155,9 @@ class MainViewModel(
 
     /** Loads the article content as blocks (cache → fetch+extract → excerpt). */
     suspend fun loadArticleBlocks(detail: ArticleDetail): List<ContentBlock> = readerService.load(detail)
+
+    private companion object {
+        /** Skip the on-open auto-refresh if a feed was fetched within this window. */
+        const val AUTO_REFRESH_STALE_MS = 15 * 60 * 1000L
+    }
 }
