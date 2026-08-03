@@ -10,6 +10,7 @@ koin = "4.0.1"
 rssparser = "6.0.12"
 jsoup = "1.22.2"
 coil = "3.0.4"
+kotlinxSerialization = "1.7.3"
 
 android-compileSdk = "35"
 android-minSdk = "26"
@@ -36,9 +37,13 @@ jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 
+# kotlinx.serialization: JSON for the sync document (state.json).
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
