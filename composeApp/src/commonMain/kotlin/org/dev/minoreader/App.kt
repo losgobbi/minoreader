@@ -44,6 +44,7 @@ import org.dev.minoreader.ui.MainViewModel
 import org.dev.minoreader.ui.SearchScreen
 import org.dev.minoreader.ui.SettingsScreen
 import org.dev.minoreader.ui.SplashScreen
+import org.dev.minoreader.ui.SystemBackHandler
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 
@@ -84,6 +85,18 @@ private fun AppContent() {
 
     var screen by remember { mutableStateOf<Screen>(Screen.Feed) }
     var lastTab by remember { mutableStateOf<Screen>(Screen.Feed) }
+
+    // Keep the system back gesture inside the app: sub-screens return to their tab, other tabs
+    // return to the Feed root, and only the Feed root lets back exit the app.
+    SystemBackHandler(enabled = screen != Screen.Feed) {
+        when (screen) {
+            is Screen.Detail, Screen.Search -> screen = lastTab
+            else -> {
+                screen = Screen.Feed
+                lastTab = Screen.Feed
+            }
+        }
+    }
 
     when (val current = screen) {
         is Screen.Detail -> DetailScreen(
