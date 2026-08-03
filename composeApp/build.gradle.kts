@@ -119,6 +119,16 @@ android {
             isMinifyEnabled = false
         }
     }
+
+    // Name the packaged APK like the jpackage .deb (minoreader_<version>.apk) instead of the
+    // default composeApp-<buildType>.apk, so release assets are named consistently.
+    applicationVariants.all {
+        val versionName = versionName
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                "minoreader_$versionName.apk"
+        }
+    }
 }
 
 sqldelight {
