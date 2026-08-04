@@ -7,7 +7,9 @@ import org.dev.minoreader.di.platformModule
 import org.dev.minoreader.di.sharedModule
 import org.dev.minoreader.platform.UrlOpener
 import org.dev.minoreader.rss.FeedService
+import org.dev.minoreader.sync.BackgroundSync
 import org.dev.minoreader.sync.SecureStore
+import org.dev.minoreader.sync.SyncScheduler
 import org.dev.minoreader.sync.SyncService
 import org.dev.minoreader.sync.SyncSettings
 import org.koin.dsl.koinApplication
@@ -30,6 +32,8 @@ class DiGraphTest {
             assertNotNull(koin.get<SecureStore>())
             assertNotNull(koin.get<SyncSettings>())
             assertNotNull(koin.get<SyncService>())
+            assertNotNull(koin.get<BackgroundSync>())
+            assertNotNull(koin.get<SyncScheduler>())
         } finally {
             app.close()
         }

@@ -6,7 +6,9 @@ import org.dev.minoreader.platform.AndroidUrlOpener
 import org.dev.minoreader.platform.UrlOpener
 import org.dev.minoreader.reader.ArticleExtractor
 import org.dev.minoreader.reader.JsoupArticleExtractor
+import org.dev.minoreader.sync.AndroidBackgroundSync
 import org.dev.minoreader.sync.AndroidSecureStore
+import org.dev.minoreader.sync.BackgroundSync
 import org.dev.minoreader.sync.GitHubSyncBackendFactory
 import org.dev.minoreader.sync.SecureStore
 import org.dev.minoreader.sync.SyncBackendFactory
@@ -20,4 +22,5 @@ actual fun platformModule(): Module = module {
     single<ArticleExtractor> { JsoupArticleExtractor() }
     single<SecureStore> { AndroidSecureStore(androidContext()) }
     single<SyncBackendFactory> { GitHubSyncBackendFactory() }
+    single<BackgroundSync> { AndroidBackgroundSync(androidContext()) }
 }

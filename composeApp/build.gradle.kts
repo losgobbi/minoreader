@@ -66,6 +66,8 @@ kotlin {
             implementation(libs.androidx.core.splashscreen)
             implementation(libs.sqldelight.android.driver)
             implementation(libs.koin.android)
+            implementation(libs.androidx.lifecycle.process)
+            implementation(libs.androidx.work.runtime)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)

@@ -9,6 +9,7 @@ import org.dev.minoreader.db.Feed
 import org.dev.minoreader.reader.ContentBlock
 import org.dev.minoreader.reader.ReaderService
 import org.dev.minoreader.rss.FeedService
+import org.dev.minoreader.sync.SyncScheduler
 import org.dev.minoreader.sync.SyncService
 import org.dev.minoreader.sync.SyncSettings
 import org.dev.minoreader.sync.SyncStatus
@@ -38,6 +39,7 @@ class MainViewModel(
     private val blacklistRepo: BlacklistRepository,
     private val syncService: SyncService,
     private val syncSettings: SyncSettings,
+    private val syncScheduler: SyncScheduler,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -109,16 +111,19 @@ class MainViewModel(
 
     fun markRead(id: Long, read: Boolean = true) {
         scope.launch { articleRepo.setRead(id, read) }
+        syncScheduler.onLocalChange()
     }
 
     fun toggleFavorite(item: ArticleListItem) {
         scope.launch { articleRepo.setFavorite(item.id, !item.isFavorite) }
         syncSettings.favoritesUpdatedAt = currentTimeMillis()
+        syncScheduler.onLocalChange()
     }
 
     fun setFavorite(id: Long, favorite: Boolean) {
         scope.launch { articleRepo.setFavorite(id, favorite) }
         syncSettings.favoritesUpdatedAt = currentTimeMillis()
+        syncScheduler.onLocalChange()
     }
 
     fun addFeed(url: String, category: String) {
@@ -127,7 +132,10 @@ class MainViewModel(
         scope.launch {
             _status.value = "Adding feed…"
             val result = feedService.addFeedFromUrl(cleanUrl, category.trim().ifBlank { "General" })
-            result.onSuccess { syncSettings.feedsUpdatedAt = currentTimeMillis() }
+            result.onSuccess {
+                syncSettings.feedsUpdatedAt = currentTimeMillis()
+                syncScheduler.onLocalChange()
+            }
             _status.value = result.fold(
                 onSuccess = { "Feed added: $it" },
                 onFailure = { "Failed to add: ${it.message ?: "unknown"}" },
@@ -147,7 +155,10 @@ class MainViewModel(
                     category = category.trim().ifBlank { "General" },
                 )
             }
-            result.onSuccess { syncSettings.feedsUpdatedAt = currentTimeMillis() }
+            result.onSuccess {
+                syncSettings.feedsUpdatedAt = currentTimeMillis()
+                syncScheduler.onLocalChange()
+            }
             _status.value = result.fold(
                 onSuccess = { "Feed updated" },
                 onFailure = { "Failed to update: ${it.message ?: "unknown"}" },
@@ -158,6 +169,7 @@ class MainViewModel(
     fun deleteFeed(id: Long) {
         scope.launch { feedRepo.deleteFeed(id) }
         syncSettings.feedsUpdatedAt = currentTimeMillis()
+        syncScheduler.onLocalChange()
     }
 
     fun addBlacklistTerm(term: String) {

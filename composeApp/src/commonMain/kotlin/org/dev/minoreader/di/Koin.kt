@@ -8,6 +8,7 @@ import org.dev.minoreader.db.MinoDb
 import org.dev.minoreader.reader.ReaderService
 import org.dev.minoreader.rss.FeedService
 import org.dev.minoreader.sync.SyncLocalStore
+import org.dev.minoreader.sync.SyncScheduler
 import org.dev.minoreader.sync.SyncService
 import org.dev.minoreader.sync.SyncSettings
 import org.dev.minoreader.ui.MainViewModel
@@ -27,7 +28,8 @@ val sharedModule = module {
     single { SyncSettings(get()) }
     single { SyncLocalStore(get(), get()) }
     single { SyncService(get(), get(), get()) }
-    single { MainViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    single { SyncScheduler(get(), get()) }
+    single { MainViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
 }
 
 fun appModules(): List<Module> = listOf(platformModule(), sharedModule)
