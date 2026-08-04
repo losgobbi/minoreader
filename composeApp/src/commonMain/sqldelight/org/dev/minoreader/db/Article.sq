@@ -71,3 +71,22 @@ UPDATE Article SET isFavorite = ? WHERE id = ?;
 
 countUnread:
 SELECT count(*) FROM Article WHERE isRead = 0;
+
+-- Sync: read the local read/favorite sets, and apply the merged sets back.
+selectReadGuids:
+SELECT guid FROM Article WHERE isRead = 1;
+
+selectFavoriteGuids:
+SELECT guid FROM Article WHERE isFavorite = 1;
+
+markReadByGuids:
+UPDATE Article SET isRead = 1 WHERE guid IN ?;
+
+favoriteByGuids:
+UPDATE Article SET isFavorite = 1 WHERE guid IN ?;
+
+clearFavoritesNotIn:
+UPDATE Article SET isFavorite = 0 WHERE isFavorite = 1 AND guid NOT IN ?;
+
+clearAllFavorites:
+UPDATE Article SET isFavorite = 0 WHERE isFavorite = 1;

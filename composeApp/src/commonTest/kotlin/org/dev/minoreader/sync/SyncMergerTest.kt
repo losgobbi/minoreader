@@ -2,35 +2,33 @@ package org.dev.minoreader.sync
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class SyncMergerTest {
 
     @Test
     fun nullRemoteReturnsLocalUnchanged() {
-        val local = SyncState(read = mapOf("a" to 1L))
+        val local = SyncState(read = listOf("a"))
         assertEquals(local, SyncMerger.merge(local, null))
     }
 
     @Test
     fun readIsUnioned() {
-        val local = SyncState(read = mapOf("a" to 1L))
-        val remote = SyncState(read = mapOf("b" to 2L))
-        val merged = SyncMerger.merge(local, remote)
-        assertEquals(mapOf("a" to 1L, "b" to 2L), merged.read)
+        val local = SyncState(read = listOf("a"))
+        val remote = SyncState(read = listOf("b"))
+        assertEquals(listOf("a", "b"), SyncMerger.merge(local, remote).read)
     }
 
     @Test
-    fun readCollisionKeepsEarliestTime() {
-        val local = SyncState(read = mapOf("a" to 5L))
-        val remote = SyncState(read = mapOf("a" to 2L))
-        assertEquals(mapOf("a" to 2L), SyncMerger.merge(local, remote).read)
+    fun readDedupesAndSorts() {
+        val local = SyncState(read = listOf("c", "a"))
+        val remote = SyncState(read = listOf("a", "b"))
+        assertEquals(listOf("a", "b", "c"), SyncMerger.merge(local, remote).read)
     }
 
     @Test
     fun readMergeIsOrderIndependent() {
-        val local = SyncState(read = mapOf("a" to 5L, "b" to 3L))
-        val remote = SyncState(read = mapOf("a" to 2L, "c" to 9L))
+        val local = SyncState(read = listOf("a", "b"))
+        val remote = SyncState(read = listOf("a", "c"))
         assertEquals(
             SyncMerger.merge(local, remote).read,
             SyncMerger.merge(remote, local).read,
@@ -38,36 +36,27 @@ class SyncMergerTest {
     }
 
     @Test
-    fun favoriteNewerTimestampWins_remoteNewer() {
-        val local = SyncState(favorites = mapOf("x" to SyncFavorite(on = true, updatedAt = 10L)))
-        val remote = SyncState(favorites = mapOf("x" to SyncFavorite(on = false, updatedAt = 20L)))
-        assertEquals(SyncFavorite(on = false, updatedAt = 20L), SyncMerger.merge(local, remote).favorites["x"])
-    }
-
-    @Test
-    fun favoriteNewerTimestampWins_localNewer() {
-        val local = SyncState(favorites = mapOf("x" to SyncFavorite(on = false, updatedAt = 30L)))
-        val remote = SyncState(favorites = mapOf("x" to SyncFavorite(on = true, updatedAt = 20L)))
-        assertEquals(SyncFavorite(on = false, updatedAt = 30L), SyncMerger.merge(local, remote).favorites["x"])
-    }
-
-    @Test
-    fun favoriteOnlyOnOneSideIsKept() {
-        val local = SyncState(favorites = mapOf("x" to SyncFavorite(on = true, updatedAt = 10L)))
-        val remote = SyncState(favorites = mapOf("y" to SyncFavorite(on = true, updatedAt = 10L)))
+    fun favoritesTakeNewerSet_remoteNewer() {
+        val local = SyncState(favoritesUpdatedAt = 10L, favorites = listOf("x"))
+        val remote = SyncState(favoritesUpdatedAt = 20L, favorites = listOf("y"))
         val merged = SyncMerger.merge(local, remote)
-        assertEquals(SyncFavorite(on = true, updatedAt = 10L), merged.favorites["x"])
-        assertEquals(SyncFavorite(on = true, updatedAt = 10L), merged.favorites["y"])
+        assertEquals(listOf("y"), merged.favorites)
+        assertEquals(20L, merged.favoritesUpdatedAt)
     }
 
     @Test
-    fun favoriteMergeIsOrderIndependent() {
-        val local = SyncState(favorites = mapOf("x" to SyncFavorite(true, 30L), "y" to SyncFavorite(false, 5L)))
-        val remote = SyncState(favorites = mapOf("x" to SyncFavorite(false, 20L), "z" to SyncFavorite(true, 8L)))
-        assertEquals(
-            SyncMerger.merge(local, remote).favorites,
-            SyncMerger.merge(remote, local).favorites,
-        )
+    fun favoritesTakeNewerSet_localNewer() {
+        val local = SyncState(favoritesUpdatedAt = 30L, favorites = listOf("x"))
+        val remote = SyncState(favoritesUpdatedAt = 20L, favorites = listOf("y"))
+        assertEquals(listOf("x"), SyncMerger.merge(local, remote).favorites)
+    }
+
+    @Test
+    fun unfavoritePropagatesViaNewerSet() {
+        // Remote (newer) dropped "x" -> merged set must not resurrect it.
+        val local = SyncState(favoritesUpdatedAt = 10L, favorites = listOf("x", "y"))
+        val remote = SyncState(favoritesUpdatedAt = 20L, favorites = listOf("y"))
+        assertEquals(listOf("y"), SyncMerger.merge(local, remote).favorites)
     }
 
     @Test
@@ -81,7 +70,6 @@ class SyncMergerTest {
 
     @Test
     fun feedsDeletionPropagatesViaNewerList() {
-        // Remote (newer) dropped feed "b" -> merged must not resurrect it.
         val local = SyncState(feedsUpdatedAt = 10L, feeds = listOf(SyncFeed("a", "A", "c"), SyncFeed("b", "B", "c")))
         val remote = SyncState(feedsUpdatedAt = 20L, feeds = listOf(SyncFeed("a", "A", "c")))
         assertEquals(listOf(SyncFeed("a", "A", "c")), SyncMerger.merge(local, remote).feeds)
@@ -97,39 +85,30 @@ class SyncMergerTest {
     @Test
     fun mergeIsIdempotent() {
         val local = SyncState(
-            feedsUpdatedAt = 10L,
-            feeds = listOf(SyncFeed("a", "A", "c")),
-            read = mapOf("r1" to 1L),
-            favorites = mapOf("f1" to SyncFavorite(true, 5L)),
+            feedsUpdatedAt = 10L, feeds = listOf(SyncFeed("a", "A", "c")),
+            read = listOf("r1"), favoritesUpdatedAt = 5L, favorites = listOf("f1"),
         )
         val remote = SyncState(
-            feedsUpdatedAt = 20L,
-            feeds = listOf(SyncFeed("b", "B", "c")),
-            read = mapOf("r2" to 2L),
-            favorites = mapOf("f1" to SyncFavorite(false, 9L)),
+            feedsUpdatedAt = 20L, feeds = listOf(SyncFeed("b", "B", "c")),
+            read = listOf("r2"), favoritesUpdatedAt = 9L, favorites = listOf("f2"),
         )
         val once = SyncMerger.merge(local, remote)
-        val twice = SyncMerger.merge(once, remote)
-        assertEquals(once, twice)
+        assertEquals(once, SyncMerger.merge(once, remote))
     }
 
     @Test
     fun fullMergeCombinesEverything() {
         val local = SyncState(
-            feedsUpdatedAt = 5L,
-            feeds = listOf(SyncFeed("a", "A", "c")),
-            read = mapOf("r1" to 100L),
-            favorites = mapOf("f1" to SyncFavorite(true, 1L)),
+            feedsUpdatedAt = 5L, feeds = listOf(SyncFeed("a", "A", "c")),
+            read = listOf("r1"), favoritesUpdatedAt = 1L, favorites = listOf("old"),
         )
         val remote = SyncState(
-            feedsUpdatedAt = 9L,
-            feeds = listOf(SyncFeed("a", "A", "c"), SyncFeed("b", "B", "c")),
-            read = mapOf("r2" to 200L),
-            favorites = mapOf("f1" to SyncFavorite(false, 2L)),
+            feedsUpdatedAt = 9L, feeds = listOf(SyncFeed("a", "A", "c"), SyncFeed("b", "B", "c")),
+            read = listOf("r2"), favoritesUpdatedAt = 2L, favorites = listOf("new"),
         )
         val merged = SyncMerger.merge(local, remote)
-        assertEquals(2, merged.feeds.size) // remote's list (newer) wins
-        assertEquals(setOf("r1", "r2"), merged.read.keys) // union
-        assertTrue(merged.favorites["f1"]!!.on.not()) // remote newer -> off
+        assertEquals(2, merged.feeds.size)                 // remote's list (newer) wins
+        assertEquals(listOf("r1", "r2"), merged.read)      // union
+        assertEquals(listOf("new"), merged.favorites)      // remote's set (newer) wins
     }
 }

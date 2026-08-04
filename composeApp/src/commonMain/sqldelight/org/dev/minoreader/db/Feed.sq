@@ -31,3 +31,10 @@ SELECT DISTINCT category FROM Feed ORDER BY category;
 
 selectFeedByUrl:
 SELECT * FROM Feed WHERE url = ?;
+
+-- Sync: reconcile the local feed list with the merged set (upsert present, drop absent).
+updateFeedByUrl:
+UPDATE Feed SET title = ?, category = ? WHERE url = ?;
+
+deleteFeedsNotIn:
+DELETE FROM Feed WHERE url NOT IN ?;

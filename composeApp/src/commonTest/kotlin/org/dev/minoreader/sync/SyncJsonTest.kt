@@ -13,8 +13,9 @@ class SyncJsonTest {
                 SyncFeed("https://lwn.net/headlines/newrss", "LWN.net", "LWN"),
                 SyncFeed("https://example.com/feed", "Example", "General"),
             ),
-            read = mapOf("guid-1" to 1L, "guid-2" to 2L),
-            favorites = mapOf("guid-3" to SyncFavorite(on = true, updatedAt = 42L)),
+            read = listOf("guid-1", "guid-2"),
+            favoritesUpdatedAt = 1730000500000L,
+            favorites = listOf("guid-3"),
         )
         assertEquals(state, SyncJson.decode(SyncJson.encode(state)))
     }
@@ -26,7 +27,6 @@ class SyncJsonTest {
 
     @Test
     fun unknownFieldsAreIgnored() {
-        // A blob written by a newer client with an extra top-level field must still decode.
         val withExtra = """{ "schema": 1, "feedsUpdatedAt": 0, "somethingNew": 123 }"""
         assertEquals(SyncState.EMPTY, SyncJson.decode(withExtra))
     }

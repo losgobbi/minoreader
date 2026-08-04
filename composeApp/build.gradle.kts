@@ -39,6 +39,8 @@ kotlin {
                 implementation(libs.jsoup)
                 // OkHttp network engine for Coil; auto-registered on both JVM targets.
                 implementation(libs.coil.network.okhttp)
+                // OkHttp directly, for the GitHub sync backend (same code on Android + desktop).
+                implementation(libs.okhttp)
             }
         }
         androidMain.get().dependsOn(jvmShared)
