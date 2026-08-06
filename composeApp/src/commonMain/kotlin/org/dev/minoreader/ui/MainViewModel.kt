@@ -176,10 +176,14 @@ class MainViewModel(
         val t = term.trim()
         if (t.isBlank()) return
         scope.launch { blacklistRepo.add(t) }
+        syncSettings.blacklistUpdatedAt = currentTimeMillis()
+        syncScheduler.onLocalChange()
     }
 
     fun removeBlacklistTerm(term: String) {
         scope.launch { blacklistRepo.remove(term) }
+        syncSettings.blacklistUpdatedAt = currentTimeMillis()
+        syncScheduler.onLocalChange()
     }
 
     fun refresh(announce: Boolean = true) {
@@ -189,6 +193,8 @@ class MainViewModel(
             val n = runCatching { feedService.refreshAll() }.getOrElse { 0 }
             _refreshing.value = false
             if (announce) _status.value = "Refreshed $n feed(s)"
+            // New articles just arrived; sync so the shared read-set marks the ones read elsewhere.
+            syncScheduler.onLocalChange()
         }
     }
 

@@ -110,6 +110,23 @@ class SyncServiceTest {
     }
 
     @Test
+    fun blacklistPropagatesBetweenDevices() = runTestBlocking {
+        val backend = FakeBackend()
+
+        val dbA = newInMemoryDb()
+        val (svcA, setA) = device(dbA, backend)
+        dbA.blacklistQueries.insertBlacklistTerm("crypto")
+        setA.blacklistUpdatedAt = 500L
+        svcA.syncNow()
+
+        val dbB = newInMemoryDb()
+        val (svcB, _) = device(dbB, backend)
+        svcB.syncNow()
+
+        assertEquals(listOf("crypto"), dbB.blacklistQueries.selectBlacklist().executeAsList())
+    }
+
+    @Test
     fun syncWithoutConfigIsNoOp() = runTestBlocking {
         val db = newInMemoryDb()
         val settings = SyncSettings(FakeSecureStore()) // not configured

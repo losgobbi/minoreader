@@ -76,10 +76,31 @@ class SyncMergerTest {
     }
 
     @Test
-    fun feedsTieKeepsLocal() {
-        val local = SyncState(feedsUpdatedAt = 10L, feeds = listOf(SyncFeed("a", "A", "c")))
-        val remote = SyncState(feedsUpdatedAt = 10L, feeds = listOf(SyncFeed("b", "B", "c")))
-        assertEquals(listOf(SyncFeed("a", "A", "c")), SyncMerger.merge(local, remote).feeds)
+    fun equalTimestampsUnionTheSets() {
+        // A tie (e.g. both still 0 before any edit) must combine, not clobber.
+        val local = SyncState(
+            feedsUpdatedAt = 0L, feeds = listOf(SyncFeed("a", "A", "c")),
+            favoritesUpdatedAt = 0L, favorites = listOf("x"),
+            blacklistUpdatedAt = 0L, blacklist = listOf("m"),
+        )
+        val remote = SyncState(
+            feedsUpdatedAt = 0L, feeds = listOf(SyncFeed("b", "B", "c")),
+            favoritesUpdatedAt = 0L, favorites = listOf("y"),
+            blacklistUpdatedAt = 0L, blacklist = listOf("n"),
+        )
+        val merged = SyncMerger.merge(local, remote)
+        assertEquals(setOf("a", "b"), merged.feeds.map { it.url }.toSet())
+        assertEquals(listOf("x", "y"), merged.favorites)
+        assertEquals(listOf("m", "n"), merged.blacklist)
+    }
+
+    @Test
+    fun blacklistTakesNewerSet() {
+        val local = SyncState(blacklistUpdatedAt = 10L, blacklist = listOf("a"))
+        val remote = SyncState(blacklistUpdatedAt = 20L, blacklist = listOf("b", "c"))
+        val merged = SyncMerger.merge(local, remote)
+        assertEquals(listOf("b", "c"), merged.blacklist)
+        assertEquals(20L, merged.blacklistUpdatedAt)
     }
 
     @Test

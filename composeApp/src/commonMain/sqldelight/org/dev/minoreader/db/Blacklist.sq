@@ -11,3 +11,7 @@ INSERT OR IGNORE INTO Blacklist(term) VALUES (?);
 
 deleteBlacklistTerm:
 DELETE FROM Blacklist WHERE term = ?;
+
+-- Sync: replace the whole set with the merged one.
+deleteAllBlacklist:
+DELETE FROM Blacklist;

@@ -62,6 +62,8 @@ class SyncService(
                     feedsUpdatedAt = maxOf(merged.feedsUpdatedAt, stamp),
                     favorites = (localState.favorites + remote.favorites).distinct().sorted(),
                     favoritesUpdatedAt = maxOf(merged.favoritesUpdatedAt, stamp),
+                    blacklist = (localState.blacklist + remote.blacklist).distinct().sorted(),
+                    blacklistUpdatedAt = maxOf(merged.blacklistUpdatedAt, stamp),
                 )
             }
 

@@ -11,6 +11,7 @@ class SyncLocalStore(
 ) {
     private val aq = db.articleQueries
     private val fq = db.feedQueries
+    private val bq = db.blacklistQueries
 
     /** Builds the device's current [SyncState] from the DB + tracked set timestamps. */
     suspend fun localState(): SyncState = withContext(Dispatchers.Default) {
@@ -23,6 +24,8 @@ class SyncLocalStore(
             read = aq.selectReadGuids().executeAsList().sorted(),
             favoritesUpdatedAt = settings.favoritesUpdatedAt,
             favorites = aq.selectFavoriteGuids().executeAsList().sorted(),
+            blacklistUpdatedAt = settings.blacklistUpdatedAt,
+            blacklist = bq.selectBlacklist().executeAsList().sorted(),
         )
     }
 
@@ -44,8 +47,12 @@ class SyncLocalStore(
                 fq.updateFeedByUrl(title = f.title, category = f.category, url = f.url)
             }
             if (merged.feeds.isNotEmpty()) fq.deleteFeedsNotIn(merged.feeds.map { it.url })
+
+            bq.deleteAllBlacklist()
+            for (term in merged.blacklist) bq.insertBlacklistTerm(term)
         }
         settings.feedsUpdatedAt = merged.feedsUpdatedAt
         settings.favoritesUpdatedAt = merged.favoritesUpdatedAt
+        settings.blacklistUpdatedAt = merged.blacklistUpdatedAt
     }
 }

@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
  *  - [favorites]: whole-set **last-writer-wins** by [favoritesUpdatedAt] (a toggle set, so a
  *                 newer set also propagates un-favorites — no per-item timestamp/DB column needed).
  *  - [feeds]:     whole-list **last-writer-wins** by [feedsUpdatedAt] (no per-feed tombstones).
+ *  - [blacklist]: whole-set **last-writer-wins** by [blacklistUpdatedAt] (muted words/phrases).
  *
  * Article state is keyed by `guid` (stable across devices for the same RSS item); feeds by `url`.
  * Lists are kept sorted so the blob has stable, readable diffs in the git repo.
@@ -22,6 +23,8 @@ data class SyncState(
     val read: List<String> = emptyList(),           // read article guids
     val favoritesUpdatedAt: Long = 0L,
     val favorites: List<String> = emptyList(),       // currently-favorited article guids
+    val blacklistUpdatedAt: Long = 0L,
+    val blacklist: List<String> = emptyList(),       // muted words/phrases
 ) {
     companion object {
         const val SCHEMA_VERSION = 1

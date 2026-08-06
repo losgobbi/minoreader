@@ -32,6 +32,10 @@ class SyncSettings(private val store: SecureStore) {
         get() = store.getString(FAVS_AT)?.toLongOrNull() ?: 0L
         set(value) = store.putString(FAVS_AT, value.toString())
 
+    var blacklistUpdatedAt: Long
+        get() = store.getString(BLACKLIST_AT)?.toLongOrNull() ?: 0L
+        set(value) = store.putString(BLACKLIST_AT, value.toString())
+
     /** True once a full sync has completed at least once on this device. */
     val hasSyncedBefore: Boolean get() = lastSyncedAt > 0L
 
@@ -46,5 +50,6 @@ class SyncSettings(private val store: SecureStore) {
         const val LAST_SYNCED_AT = "lastSyncedAt"
         const val FEEDS_AT = "feedsUpdatedAt"
         const val FAVS_AT = "favoritesUpdatedAt"
+        const val BLACKLIST_AT = "blacklistUpdatedAt"
     }
 }

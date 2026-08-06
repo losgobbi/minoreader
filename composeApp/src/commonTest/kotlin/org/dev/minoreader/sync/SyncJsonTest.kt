@@ -16,6 +16,8 @@ class SyncJsonTest {
             read = listOf("guid-1", "guid-2"),
             favoritesUpdatedAt = 1730000500000L,
             favorites = listOf("guid-3"),
+            blacklistUpdatedAt = 1730000600000L,
+            blacklist = listOf("crypto", "nft"),
         )
         assertEquals(state, SyncJson.decode(SyncJson.encode(state)))
     }
