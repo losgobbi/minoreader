@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.dev.minoreader.util.currentTimeMillis
+import org.dev.minoreader.util.sanitizeCategory
 
 sealed interface SyncStatus {
     data object Idle : SyncStatus
@@ -66,6 +67,9 @@ class SyncService(
                     blacklistUpdatedAt = maxOf(merged.blacklistUpdatedAt, stamp),
                 )
             }
+
+            // Never let a category polluted with a newline/URL round-trip through the blob or DB.
+            merged = merged.copy(feeds = merged.feeds.map { it.copy(category = sanitizeCategory(it.category)) })
 
             local.apply(merged)
 

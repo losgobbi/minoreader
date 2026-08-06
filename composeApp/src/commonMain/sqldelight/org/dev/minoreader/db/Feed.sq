@@ -32,6 +32,12 @@ SELECT DISTINCT category FROM Feed ORDER BY category;
 selectFeedByUrl:
 SELECT * FROM Feed WHERE url = ?;
 
+-- One-time hygiene: collapse a category polluted with a newline (+URL) to its first line.
+cleanupCategoryNewlines:
+UPDATE Feed
+SET category = trim(substr(category, 1, instr(category, char(10)) - 1))
+WHERE instr(category, char(10)) > 0;
+
 -- Sync: reconcile the local feed list with the merged set (upsert present, drop absent).
 updateFeedByUrl:
 UPDATE Feed SET title = ?, category = ? WHERE url = ?;

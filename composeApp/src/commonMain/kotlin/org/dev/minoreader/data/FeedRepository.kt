@@ -36,4 +36,7 @@ class FeedRepository(db: MinoDb) {
     }
 
     suspend fun allFeeds(): List<Feed> = withContext(Dispatchers.Default) { q.selectAllFeeds().executeAsList() }
+
+    /** Strips any newline (+URL) that leaked into a category field. Idempotent. */
+    suspend fun cleanupCategories() = withContext(Dispatchers.Default) { q.cleanupCategoryNewlines() }
 }

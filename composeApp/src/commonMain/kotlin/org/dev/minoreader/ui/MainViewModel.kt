@@ -14,6 +14,7 @@ import org.dev.minoreader.sync.SyncService
 import org.dev.minoreader.sync.SyncSettings
 import org.dev.minoreader.sync.SyncStatus
 import org.dev.minoreader.util.currentTimeMillis
+import org.dev.minoreader.util.sanitizeCategory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +50,7 @@ class MainViewModel(
         // Auto-refresh once on app start, but only if the freshest feed is stale, so simply
         // reopening the app doesn't hammer every server. The manual Refresh button still works.
         scope.launch {
+            runCatching { feedRepo.cleanupCategories() } // heal any category polluted with a newline
             val feeds = feedRepo.allFeeds()
             if (feeds.isEmpty()) return@launch
             val newest = feeds.maxOf { it.lastFetchedAt ?: 0L }
@@ -152,7 +154,7 @@ class MainViewModel(
                     id = id,
                     url = cleanUrl,
                     title = title.trim().ifBlank { cleanUrl },
-                    category = category.trim().ifBlank { "General" },
+                    category = sanitizeCategory(category),
                 )
             }
             result.onSuccess {

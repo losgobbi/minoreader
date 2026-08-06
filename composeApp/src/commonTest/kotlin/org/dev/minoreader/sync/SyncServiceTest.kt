@@ -127,6 +127,17 @@ class SyncServiceTest {
     }
 
     @Test
+    fun syncSanitizesPollutedCategory() = runTestBlocking {
+        val backend = FakeBackend()
+        val db = newInMemoryDb()
+        db.feedQueries.insertFeed("f1", "Title", "Android\nhttps://x", null, null)
+        val (svc, set) = device(db, backend)
+        set.feedsUpdatedAt = 100L
+        svc.syncNow()
+        assertEquals("Android", db.feedQueries.selectFeedByUrl("f1").executeAsOne().category)
+    }
+
+    @Test
     fun syncWithoutConfigIsNoOp() = runTestBlocking {
         val db = newInMemoryDb()
         val settings = SyncSettings(FakeSecureStore()) // not configured

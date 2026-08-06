@@ -6,6 +6,7 @@ import org.dev.minoreader.data.ArticleRepository
 import org.dev.minoreader.data.FeedRepository
 import org.dev.minoreader.util.currentTimeMillis
 import org.dev.minoreader.util.parseFeedDate
+import org.dev.minoreader.util.sanitizeCategory
 import org.dev.minoreader.util.stripHtml
 
 /** Fetches and imports RSS/Atom feeds, deduping by (feedId, guid). */
@@ -18,7 +19,7 @@ class FeedService(
     suspend fun addFeedFromUrl(url: String, category: String): Result<String> = runCatching {
         val channel = parser.getRssChannel(url)
         val title = channel.title?.trim().takeUnless { it.isNullOrBlank() } ?: url
-        feedRepo.addFeed(url, title, category)
+        feedRepo.addFeed(url, title, sanitizeCategory(category))
         val feed = feedRepo.allFeeds().firstOrNull { it.url == url } ?: error("Failed to save feed")
         importChannel(feed.id, channel)
         feedRepo.markFetched(feed.id, title, currentTimeMillis())
