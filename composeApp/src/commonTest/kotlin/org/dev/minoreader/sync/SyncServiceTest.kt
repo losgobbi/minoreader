@@ -22,10 +22,10 @@ class SyncServiceTest {
         return service to settings
     }
 
-    private fun seed(db: MinoDb, feedUrl: String, guid: String) {
+    private fun seed(db: MinoDb, feedUrl: String, vararg guids: String) {
         db.feedQueries.insertFeed(feedUrl, "Title", "Cat", null, null)
         val feedId = db.feedQueries.selectFeedByUrl(feedUrl).executeAsOne().id
-        db.articleQueries.insertArticle(feedId, guid, "Article", null, null, null, null, null, 0L)
+        guids.forEach { db.articleQueries.insertArticle(feedId, it, "Article", null, null, null, null, null, 0L) }
     }
 
     @Test
@@ -85,6 +85,28 @@ class SyncServiceTest {
 
         svcA.syncNow() // A adopts the newer unioned list
         assertEquals(setOf("fA", "fB"), dbA.feedQueries.selectAllFeeds().executeAsList().map { it.url }.toSet())
+    }
+
+    @Test
+    fun firstSyncUnionsFavorites() = runTestBlocking {
+        val backend = FakeBackend()
+
+        // Both devices hold the same two articles (as if both fetched the feed).
+        val dbA = newInMemoryDb()
+        seed(dbA, "f1", "gA", "gB")
+        val (svcA, setA) = device(dbA, backend)
+        dbA.articleQueries.favoriteByGuids(listOf("gA"))
+        setA.favoritesUpdatedAt = 0L // untouched-since-tracking on both sides -> tie
+        svcA.syncNow()
+
+        val dbB = newInMemoryDb()
+        seed(dbB, "f1", "gA", "gB")
+        val (svcB, setB) = device(dbB, backend)
+        dbB.articleQueries.favoriteByGuids(listOf("gB"))
+        setB.favoritesUpdatedAt = 0L
+        svcB.syncNow() // first sync on B -> union favorites instead of one clobbering the other
+
+        assertEquals(setOf("gA", "gB"), dbB.articleQueries.selectFavoriteGuids().executeAsList().toSet())
     }
 
     @Test

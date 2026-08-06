@@ -53,10 +53,16 @@ class SyncService(
             val localState = local.localState()
 
             var merged = SyncMerger.merge(localState, remote)
-            // Bootstrap: on this device's first sync, union feeds so neither side loses subscriptions.
+            // Bootstrap: on this device's first sync, union the feed and favorite sets so combining
+            // two devices that each already have data doesn't drop either side's subscriptions/stars.
             if (!settings.hasSyncedBefore && remote != null) {
-                val union = (localState.feeds + remote.feeds).distinctBy { it.url }.sortedBy { it.url }
-                merged = merged.copy(feeds = union, feedsUpdatedAt = maxOf(merged.feedsUpdatedAt, now()))
+                val stamp = now()
+                merged = merged.copy(
+                    feeds = (localState.feeds + remote.feeds).distinctBy { it.url }.sortedBy { it.url },
+                    feedsUpdatedAt = maxOf(merged.feedsUpdatedAt, stamp),
+                    favorites = (localState.favorites + remote.favorites).distinct().sorted(),
+                    favoritesUpdatedAt = maxOf(merged.favoritesUpdatedAt, stamp),
+                )
             }
 
             local.apply(merged)
