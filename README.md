@@ -1,8 +1,8 @@
 # minoreader
 
 A multiplatform RSS reader built with Kotlin Multiplatform + Compose Multiplatform, running on
-**Android** and **Linux desktop** (JVM). Local-first: each device keeps its own SQLite database,
-no server.
+**Android** and **Linux desktop** (JVM). Local-first — each device keeps its own SQLite database —
+with **optional** cross-device sync through a private GitHub repo (no server of your own).
 
 Package: `org.dev.minoreader`
 
@@ -12,10 +12,45 @@ Package: `org.dev.minoreader`
 - One-line title feed with per-category color coding, filterable by category.
 - Mark as read (leaves the feed) and favorite; **Read** (history) and **Favorites** tabs.
 - Full-text search across all articles (title + excerpt).
+- Muted words: hide unread/search items whose title contains any blocked word.
 - In-app reader: extracts and renders the full article as native Compose (headings, paragraphs,
-  bold/italic, clickable links, lists, quotes, code). Images are shown as tappable links for now.
-  "Open original" opens the page in the system browser.
+  bold/italic, clickable links, lists, quotes, code). Article images render inline (Coil), with a
+  tappable link fallback. "Open original" opens the page in the system browser.
+- **Optional cross-device sync** of read state, favorites, feeds and muted words via your own
+  private GitHub repo (see below).
 - AI summaries are planned (a disabled button is already in place).
+
+## Sync (optional)
+
+Off by default. Enable it in **Settings → Sync** by entering a private GitHub repo (owner + name)
+and a fine-grained token — no backend of your own, no cost, your data stays in your account.
+
+**What syncs:** read state, favorites, feeds (subscriptions + categories) and muted words. The
+article cache is **not** synced — each device re-fetches article bodies on demand.
+
+**How it works.** The app keeps a single small `state.json` in the repo, read/written through the
+GitHub Contents API. Each sync **pulls** that blob, **merges** it with the local database,
+**applies** the result, and **pushes** it back. The file's git blob SHA is used as an optimistic
+lock, so a stale write is rejected and retried instead of clobbering a change made elsewhere.
+
+**Merge model** (tuned for one-device-at-a-time use; article state keyed by `guid`, feeds by `url`):
+
+- **read** — a grow-only **union** (read anywhere ⇒ read everywhere); self-healing.
+- **favorites / feeds / muted words** — whole-set **last-writer-wins** by timestamp, **unioned on
+  a tie** (and on a device's first sync) so combining two devices never drops either side's data.
+
+**When it syncs:** on app open/foreground, shortly after each edit (debounced), and when leaving
+(background/close). Android hands the background push to WorkManager, so it completes even if the
+process is killed and waits for connectivity.
+
+**Token storage:** encrypted with an Android Keystore key on Android; a `0600` file in the app
+data dir on desktop.
+
+**Limitation:** read state only converges for articles both devices have actually fetched — RSS
+feeds serve only recent items, so an article one device never downloaded can't be marked read there.
+
+The implementation lives in the `sync/` package (`SyncState`, `SyncMerger`, `SyncService`,
+`GitHubSyncBackend`), covered by unit tests in `commonTest`.
 
 ## Stack
 
@@ -24,17 +59,20 @@ Package: `org.dev.minoreader`
 - **RSS:** `com.prof18.rssparser` (KMP).
 - **Article extraction:** jsoup (in the `jvmShared` source set) + a main-content heuristic →
   a neutral `ContentBlock` model → Compose renderer in `commonMain`.
+- **Images:** Coil 3 (OkHttp engine).
+- **Sync:** GitHub Contents API over OkHttp, `kotlinx.serialization` for the blob; Android Keystore
+  (token), WorkManager + `lifecycle-process` (background/foreground triggers).
 - **DI:** Koin.
 - **Navigation:** simple state (a sealed `Screen`).
 
 ## Architecture (`composeApp/`)
 
 ```
-commonMain/  UI (ui/), data (data/), rss/, reader/, di/, util/, platform/  + sqldelight/ (.sq)
-androidMain/ MainActivity, MinoApp (Application + Koin), Android driver/opener
-desktopMain/ main.kt (Koin + Window), desktop driver/opener, resources/ (window icon)
-jvmShared/   JsoupArticleExtractor (jsoup is JVM-only; shared by android + desktop)
-desktopTest/ tests (DbTest, RssParseTest, SearchReadTest, ExtractorTest, DiGraphTest)
+commonMain/  UI (ui/), data (data/), rss/, reader/, sync/, di/, util/, platform/ + sqldelight/ (.sq)
+androidMain/ MainActivity, MinoApp (Application + Koin), Android driver/opener/secure store
+desktopMain/ main.kt (Koin + Window), desktop driver/opener/secure store, resources/ (window icon)
+jvmShared/   JsoupArticleExtractor + GitHubSyncBackend (JVM-only; shared by android + desktop)
+commonTest/  shared unit tests (db, search, helpers, sync); desktopTest/ has JVM-only tests
 ```
 
 Platform seams use `expect/actual`: the SQLite driver, `currentTimeMillis`/`parseFeedDate`,
