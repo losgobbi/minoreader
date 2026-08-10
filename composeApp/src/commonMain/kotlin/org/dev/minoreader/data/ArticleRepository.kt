@@ -2,6 +2,7 @@ package org.dev.minoreader.data
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOne
 import org.dev.minoreader.db.MinoDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,9 @@ class ArticleRepository(db: MinoDb) {
     /** Read history (most recent first). */
     fun read(): Flow<List<ArticleListItem>> =
         q.selectRead(::mapListItem).asFlow().mapToList(Dispatchers.Default)
+
+    /** Total read-article count (not capped like `read()`'s displayed list). */
+    fun readCount(): Flow<Long> = q.countRead().asFlow().mapToOne(Dispatchers.Default)
 
     /** Search across title and excerpt (all articles). */
     fun search(query: String): Flow<List<ArticleListItem>> =

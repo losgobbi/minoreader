@@ -4,9 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -53,6 +55,7 @@ fun FeedListScreen(
             CategoryFilterBar(
                 categories = categories,
                 selected = selected,
+                unreadCount = items.size,
                 onSelect = { vm.selectCategory(it) },
             )
         }
@@ -84,6 +87,7 @@ fun FeedListScreen(
                         trailingIcon = trailingIcon,
                         trailingDesc = trailingDesc,
                         onTrailing = onTrailing,
+                        readStyle = mode == ListMode.READ,
                     )
                     HorizontalDivider()
                 }
@@ -102,6 +106,7 @@ fun FeedListScreen(
 private fun CategoryFilterBar(
     categories: List<String>,
     selected: String?,
+    unreadCount: Int,
     onSelect: (String?) -> Unit,
 ) {
     var showSheet by remember { mutableStateOf(false) }
@@ -114,6 +119,12 @@ private fun CategoryFilterBar(
             onClick = { showSheet = true },
             label = { Text(selected ?: "All categories") },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "$unreadCount unread",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 

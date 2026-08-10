@@ -83,6 +83,9 @@ class MainViewModel(
     val read: StateFlow<List<ArticleListItem>> =
         articleRepo.read().stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    val readCount: StateFlow<Long> =
+        articleRepo.readCount().stateIn(scope, SharingStarted.Eagerly, 0L)
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 

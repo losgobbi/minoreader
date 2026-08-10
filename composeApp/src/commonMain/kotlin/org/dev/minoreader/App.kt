@@ -2,6 +2,7 @@ package org.dev.minoreader
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -133,6 +134,7 @@ private fun MainScaffold(
 ) {
     val refreshing by vm.refreshing.collectAsState()
     val status by vm.status.collectAsState()
+    val readCount by vm.readCount.collectAsState()
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(status) {
@@ -153,7 +155,18 @@ private fun MainScaffold(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = {
+                    Column {
+                        Text(title)
+                        if (current == Screen.Read) {
+                            Text(
+                                text = "$readCount read",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
                 actions = {
                     if (showListActions) {
                         IconButton(onClick = onOpenSearch) {

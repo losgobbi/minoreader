@@ -72,6 +72,9 @@ UPDATE Article SET isFavorite = ? WHERE id = ?;
 countUnread:
 SELECT count(*) FROM Article WHERE isRead = 0;
 
+countRead:
+SELECT count(*) FROM Article WHERE isRead = 1;
+
 -- Sync: read the local read/favorite sets, and apply the merged sets back.
 selectReadGuids:
 SELECT guid FROM Article WHERE isRead = 1;

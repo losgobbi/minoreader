@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -43,6 +45,7 @@ fun ArticleRow(
     trailingIcon: ImageVector? = null,
     trailingDesc: String? = null,
     onTrailing: (() -> Unit)? = null,
+    readStyle: Boolean = false,
 ) {
     val catColor = categoryColor(item.category)
     Row(
@@ -52,9 +55,18 @@ fun ArticleRow(
             .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(
-            modifier = Modifier.size(8.dp).clip(CircleShape).background(catColor),
-        )
+        if (readStyle) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = "Read",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        } else {
+            Spacer(
+                modifier = Modifier.size(8.dp).clip(CircleShape).background(catColor),
+            )
+        }
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -62,6 +74,7 @@ fun ArticleRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge,
+                color = if (readStyle) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
