@@ -38,6 +38,7 @@ jobs:
         run: ./gradlew :composeApp:packageDeb -PappVersion=${{ steps.ver.outputs.version }} --no-daemon --stacktrace
 
       - name: Upload Linux artifact (.deb)
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: minoreader-linux-deb
@@ -73,6 +74,7 @@ jobs:
         run: ./gradlew :composeApp:assembleDebug -PappVersion=${{ steps.ver.outputs.version }} -PversionCode=${{ github.run_number }} --no-daemon --stacktrace
 
       - name: Upload Android artifact (APK)
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: minoreader-android-apk
