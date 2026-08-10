@@ -44,10 +44,9 @@ jobs:
           path: composeApp/build/compose/binaries/main/deb/*.deb
           if-no-files-found: error
 
-  # ---------------- Android: build (APK) ----------------
-  # No Android unit tests yet — build only for now.
+  # ---------------- Android: tests + build (APK) ----------------
   android:
-    name: Android (build)
+    name: Android (test + build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +67,8 @@ jobs:
             echo "version=1.0.0" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Test
+        run: ./gradlew :composeApp:testDebugUnitTest --no-daemon --stacktrace
       - name: Build (debug APK)
         run: ./gradlew :composeApp:assembleDebug -PappVersion=${{ steps.ver.outputs.version }} -PversionCode=${{ github.run_number }} --no-daemon --stacktrace
 
