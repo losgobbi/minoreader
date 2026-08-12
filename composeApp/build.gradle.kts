@@ -145,9 +145,16 @@ sqldelight {
     }
 }
 
+// AWT derives the visible window's WM_CLASS from this class name (dots become dashes:
+// "org-dev-minoreader-MainKt"), not from the packageName/launcher binary name — verified
+// with `xprop`/`xwininfo` against the window's actual WM_CLASS, as opposed to the several
+// same-titled internal AWT helper windows a jpackage build also creates, which carry
+// WM_CLASS "minoreader"/"Minoreader" and easily get mismeasured for the real one instead.
+val desktopMainClass = "org.dev.minoreader.MainKt"
+
 compose.desktop {
     application {
-        mainClass = "org.dev.minoreader.MainKt"
+        mainClass = desktopMainClass
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
             packageName = "minoreader"
@@ -155,6 +162,36 @@ compose.desktop {
             // JDK modules the minimized (jlink) runtime must include.
             // java.sql: SQLite (JDBC) driver; the rest come from suggestRuntimeModules.
             modules("java.instrument", "java.net.http", "java.sql", "jdk.unsupported")
+
+            linux {
+                // Without this, jpackage falls back to its own default icon (the Kotlin
+                // logo), so the app shows up in search/dock with the wrong icon.
+                iconFile.set(rootProject.file("packaging/linux/minoreader.png"))
+            }
+        }
+    }
+}
+
+// jpackage's Linux packaging is missing a few things the Compose Gradle plugin doesn't
+// expose a DSL for yet (it has no --resource-dir hook in this plugin version), so patch
+// the built .deb afterward — see fix-deb-desktop.sh for what and why.
+//
+// afterEvaluate: the Compose Gradle plugin registers packageDeb lazily during project
+// evaluation, after this script block runs, so tasks.named("packageDeb") can't see it yet.
+afterEvaluate {
+    tasks.named("packageDeb") {
+        doLast {
+            val debDir = layout.buildDirectory.dir("compose/binaries/main/deb").get().asFile
+            val deb = debDir.listFiles { f -> f.extension == "deb" }?.singleOrNull()
+                ?: error("expected exactly one .deb in $debDir, found: ${debDir.listFiles()?.map { it.name }}")
+            exec {
+                commandLine(
+                    "fakeroot", rootProject.file("packaging/linux/fix-deb-desktop.sh").absolutePath,
+                    deb.absolutePath,
+                    "minoreader",
+                    desktopMainClass.replace(".", "-"),
+                )
+            }
         }
     }
 }
