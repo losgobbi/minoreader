@@ -43,7 +43,12 @@ import org.dev.minoreader.ui.FeedListScreen
 import org.dev.minoreader.ui.ListMode
 import org.dev.minoreader.ui.MainViewModel
 import org.dev.minoreader.ui.SearchScreen
+import org.dev.minoreader.ui.AiSettingsScreen
+import org.dev.minoreader.ui.ManageFeedsScreen
+import org.dev.minoreader.ui.MutedWordsScreen
 import org.dev.minoreader.ui.SettingsScreen
+import org.dev.minoreader.ui.SettingsSection
+import org.dev.minoreader.ui.SyncSettingsScreen
 import org.dev.minoreader.ui.SplashScreen
 import org.dev.minoreader.ui.SystemBackHandler
 import kotlinx.coroutines.delay
@@ -55,7 +60,25 @@ sealed interface Screen {
     data object Favorites : Screen
     data object Settings : Screen
     data object Search : Screen
+    data object ManageFeeds : Screen
+    data object MutedWords : Screen
+    data object Sync : Screen
+    data object AiSettings : Screen
     data class Detail(val articleId: Long) : Screen
+}
+
+/** Screens pushed over the tab scaffold; back returns to the tab the user came from. */
+internal fun Screen.returnsToLastTab(): Boolean = when (this) {
+    is Screen.Detail, Screen.Search, Screen.ManageFeeds, Screen.MutedWords,
+    Screen.Sync, Screen.AiSettings -> true
+    else -> false
+}
+
+internal fun screenForSection(section: SettingsSection): Screen = when (section) {
+    SettingsSection.Feeds -> Screen.ManageFeeds
+    SettingsSection.MutedWords -> Screen.MutedWords
+    SettingsSection.Sync -> Screen.Sync
+    SettingsSection.Ai -> Screen.AiSettings
 }
 
 private const val SPLASH_MILLIS = 3600L
@@ -90,12 +113,11 @@ private fun AppContent() {
     // Keep the system back gesture inside the app: sub-screens return to their tab, other tabs
     // return to the Feed root, and only the Feed root lets back exit the app.
     SystemBackHandler(enabled = screen != Screen.Feed) {
-        when (screen) {
-            is Screen.Detail, Screen.Search -> screen = lastTab
-            else -> {
-                screen = Screen.Feed
-                lastTab = Screen.Feed
-            }
+        if (screen.returnsToLastTab()) {
+            screen = lastTab
+        } else {
+            screen = Screen.Feed
+            lastTab = Screen.Feed
         }
     }
 
@@ -113,12 +135,20 @@ private fun AppContent() {
             onBack = { screen = lastTab },
         )
 
+        Screen.ManageFeeds -> ManageFeedsScreen(vm = vm, onBack = { screen = lastTab })
+        Screen.MutedWords -> MutedWordsScreen(vm = vm, onBack = { screen = lastTab })
+        Screen.Sync -> SyncSettingsScreen(vm = vm, onBack = { screen = lastTab })
+        Screen.AiSettings -> AiSettingsScreen(onBack = { screen = lastTab })
+
         else -> MainScaffold(
             current = current,
             vm = vm,
             onSelectTab = { tab -> screen = tab; lastTab = tab },
             onOpenArticle = { id -> screen = Screen.Detail(id) },
             onOpenSearch = { screen = Screen.Search },
+            onOpenSettingsSection = { section ->
+                screen = screenForSection(section)
+            },
         )
     }
 }
@@ -131,6 +161,7 @@ private fun MainScaffold(
     onSelectTab: (Screen) -> Unit,
     onOpenArticle: (Long) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenSettingsSection: (SettingsSection) -> Unit,
 ) {
     val refreshing by vm.refreshing.collectAsState()
     val status by vm.status.collectAsState()
@@ -218,7 +249,7 @@ private fun MainScaffold(
                 Screen.Feed -> FeedListScreen(vm, ListMode.FEED, onOpenArticle)
                 Screen.Read -> FeedListScreen(vm, ListMode.READ, onOpenArticle)
                 Screen.Favorites -> FeedListScreen(vm, ListMode.FAVORITES, onOpenArticle)
-                Screen.Settings -> SettingsScreen(vm = vm)
+                Screen.Settings -> SettingsScreen(vm = vm, onOpenSection = onOpenSettingsSection)
                 else -> Unit
             }
         }
