@@ -156,7 +156,7 @@ compose.desktop {
     application {
         mainClass = desktopMainClass
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
+            targetFormats(TargetFormat.Deb, TargetFormat.AppImage, TargetFormat.Dmg)
             packageName = "minoreader"
             packageVersion = appVersion
             // JDK modules the minimized (jlink) runtime must include.
@@ -167,6 +167,11 @@ compose.desktop {
                 // Without this, jpackage falls back to its own default icon (the Kotlin
                 // logo), so the app shows up in search/dock with the wrong icon.
                 iconFile.set(rootProject.file("packaging/linux/minoreader.png"))
+            }
+
+            macOS {
+                bundleID = "org.dev.minoreader"
+                iconFile.set(rootProject.file("packaging/macos/minoreader.icns"))
             }
         }
     }
@@ -179,7 +184,8 @@ compose.desktop {
 // afterEvaluate: the Compose Gradle plugin registers packageDeb lazily during project
 // evaluation, after this script block runs, so tasks.named("packageDeb") can't see it yet.
 afterEvaluate {
-    tasks.named("packageDeb") {
+    // matching{} (not named()) so configuration never fails if the task is absent (e.g. macOS).
+    tasks.matching { it.name == "packageDeb" }.configureEach {
         doLast {
             val debDir = layout.buildDirectory.dir("compose/binaries/main/deb").get().asFile
             val deb = debDir.listFiles { f -> f.extension == "deb" }?.singleOrNull()
