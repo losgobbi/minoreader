@@ -156,7 +156,15 @@ compose.desktop {
     application {
         mainClass = desktopMainClass
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.AppImage, TargetFormat.Dmg)
+            // Pick formats by host OS: the Compose plugin fails configuration on a macOS
+            // host when a Linux-only format such as AppImage is listed ("Unexpected target
+            // format for MacOS: AppImage"), and jpackage can't cross-build anyway.
+            val isMacHost = System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
+            if (isMacHost) {
+                targetFormats(TargetFormat.Dmg)
+            } else {
+                targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
+            }
             packageName = "minoreader"
             packageVersion = appVersion
             // JDK modules the minimized (jlink) runtime must include.
