@@ -115,8 +115,8 @@ jobs:
           cd composeApp/build/compose/binaries/main/dmg
           for f in *.dmg; do mv "$f" "${f%.dmg}-arm64.dmg"; done
 
+      # Uploaded on every run (not only tags) so PR builds can be downloaded and tried on a Mac.
       - name: Upload macOS artifact (.dmg)
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: minoreader-macos-dmg
